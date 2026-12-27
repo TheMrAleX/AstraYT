@@ -50,7 +50,7 @@ internal data class InnertubeSession(val name:String,val version:String,val id:S
     }
     companion object {
         // Versions/device identities verified against NewPipe v0.26.5 and yt-dlp's client definitions.
-        val vision=InnertubeSession("VISIONOS","1.02","101","Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15",mapOf("deviceMake" to JsonPrimitive("Apple"),"deviceModel" to JsonPrimitive("RealityDevice17,1"),"osName" to JsonPrimitive("visionOS"),"osVersion" to JsonPrimitive("26.5.23O471")))
+        val vision=InnertubeSession("VISIONOS","1.04","101","Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15",mapOf("deviceMake" to JsonPrimitive("Apple"),"deviceModel" to JsonPrimitive("RealityDevice17,1"),"osName" to JsonPrimitive("visionOS"),"osVersion" to JsonPrimitive("26.6.0.23O770")))
         val android=InnertubeSession("ANDROID","21.26.364","3","com.google.android.youtube/21.26.364 (Linux; U; Android 11) gzip",mapOf("androidSdkVersion" to JsonPrimitive(30),"osName" to JsonPrimitive("Android"),"osVersion" to JsonPrimitive("11")),reel=true)
         val ios=InnertubeSession("IOS","21.26.4","5","com.google.ios.youtube/21.26.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",mapOf("deviceMake" to JsonPrimitive("Apple"),"deviceModel" to JsonPrimitive("iPhone16,2"),"osName" to JsonPrimitive("iPhone"),"osVersion" to JsonPrimitive("18.3.2.22D82")))
         val web=InnertubeSession("WEB_EMBEDDED_PLAYER","2.20260708.00.00","56","Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.5 Safari/605.1.15")

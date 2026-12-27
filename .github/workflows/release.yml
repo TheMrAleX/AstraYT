@@ -53,7 +53,8 @@ jobs:
               if parts <= previous:
                   raise SystemExit('La versión debe ser mayor que la última release publicada')
           else:
-              parts = (*previous[:2], previous[2] + 1)
+              # 0.1.11 shipped with versionCode 10021; start at 0.2.0 so updates can install over it.
+              parts = max((*previous[:2], previous[2] + 1), (0, 2, 0))
           major, minor, patch = parts
           code = major * 1_000_000 + minor * 10_000 + patch
           if minor >= 100 or patch >= 10_000 or not 1 <= code <= 2_100_000_000:

@@ -1,6 +1,6 @@
 # NewPipe YouTube hotfix (GPL-3.0-or-later)
 
-Base: TeamNewPipe/NewPipeExtractor v0.26.5. The two Java files are backported
+Current base: TeamNewPipe/NewPipeExtractor v0.27.2. The same three files\nare still overridden. History below.\nOriginal base: v0.26.5. The two Java files are backported
 from https://github.com/TeamNewPipe/NewPipeExtractor/commit/e8f89145a830b4d6cae32412007f24ea8b36c73a.
 They backport PR #1545 and its follow-up: current YouTube n-parameter parsing.
 Gradle recompiles these sources and replaces these two classes plus the Rhino adapter in the stable JAR.
