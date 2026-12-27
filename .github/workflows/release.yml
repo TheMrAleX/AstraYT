@@ -102,7 +102,8 @@ jobs:
           expected=c4a7fec889a3550494efea270d3e3c8a76219792d11f41e12946f2e8a04763df
           for abi in arm64-v8a armeabi-v7a; do
             apk="app/build/outputs/apk/release/app-$abi-release.apk"
-            certificate=$("$signer" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+            certificate=$("$signer" verify --print-certs "$apk" | sed -n 's/^.*Signer.*certificate SHA-256 digest: //p' | sort -u)
+            echo "Huella leida: $certificate"
             if [ "$certificate" != "$expected" ]; then
               echo '::error::La firma no coincide con AstraYT 0.0.4. No se publicará una actualización incompatible.'
               exit 1
