@@ -164,7 +164,7 @@ import kotlin.random.Random
     val c=SingularityTheme.colors
     Row(modifier.fillMaxWidth().background(c.void).drawBehind{drawLine(c.hairline,Offset.Zero,Offset(size.width,0f),1.dp.toPx())}.selectableGroup().padding(top=8.dp),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
         labels.forEachIndexed{i,label->Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).selectable(i==selected,role=Role.Tab){onSelect(i)}.padding(vertical=10.dp,horizontal=2.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)) {
-            Icon(icons[i],null,tint=if(i==selected)c.accent else c.low,modifier=Modifier.size(22.dp))
+            Box(Modifier.clip(CircleShape).background(if(i==selected)c.accent.copy(alpha=.16f) else Color.Transparent).padding(horizontal=18.dp,vertical=4.dp)){Icon(icons[i],null,tint=if(i==selected)c.accent else c.low,modifier=Modifier.size(22.dp))}
             Text(label,color=if(i==selected)c.text else c.low,style=SingularityTheme.type.caption,textAlign=TextAlign.Center)
         }}
     }
@@ -173,10 +173,10 @@ import kotlin.random.Random
 @Composable fun VideoCard(title: String,meta: String,thumbnail: String?,duration: String,progress: Float=0f,onClick: ()->Unit,onMore: ()->Unit,modifier: Modifier=Modifier,onLongClick: ()->Unit={},highlight:String="",avatar:String?=null) {
     val c=SingularityTheme.colors
     Column(modifier.fillMaxWidth().combinedClickable(onClick=onClick,onLongClick=onLongClick),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(16f/9).clip(RoundedCornerShape(12.dp)).background(c.high)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(16f/9).clip(RoundedCornerShape(18.dp)).background(c.high)) {
             AsyncImage(thumbnail,null,Modifier.fillMaxSize(),contentScale=androidx.compose.ui.layout.ContentScale.Crop)
-            Text(duration,color=Color.White,style=SingularityTheme.type.caption.copy(fontFeatureSettings="tnum"),modifier=Modifier.align(Alignment.BottomEnd).padding(8.dp).background(Color.Black.copy(alpha=.85f),RoundedCornerShape(4.dp)).padding(horizontal=5.dp,vertical=3.dp))
-            if(progress>0)Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color.White.copy(alpha=.2f))){Box(Modifier.fillMaxWidth(progress.coerceIn(0f,1f)).fillMaxHeight().background(Color(0xFFFF3636)))}
+            Text(duration,color=Color.White,style=SingularityTheme.type.caption.copy(fontFeatureSettings="tnum"),modifier=Modifier.align(Alignment.BottomEnd).padding(8.dp).background(Color.Black.copy(alpha=.8f),CircleShape).padding(horizontal=9.dp,vertical=3.dp))
+            if(progress>0)Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color.White.copy(alpha=.2f))){Box(Modifier.fillMaxWidth(progress.coerceIn(0f,1f)).fillMaxHeight().background(c.accent))}
         }
         Row(verticalAlignment=Alignment.Top,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
             if(!avatar.isNullOrBlank())AsyncImage(avatar,null,Modifier.size(36.dp).clip(CircleShape).background(c.high),contentScale=androidx.compose.ui.layout.ContentScale.Crop)
@@ -194,14 +194,14 @@ import kotlin.random.Random
 @Composable fun VideoCardCompact(title: String,meta: String,thumbnail: String?,onClick: ()->Unit) {
     val c=SingularityTheme.colors
     Row(Modifier.fillMaxWidth().clickable(onClick=onClick).padding(vertical=8.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-        AsyncImage(thumbnail,null,Modifier.width(112.dp).aspectRatio(16f/9).clip(RoundedCornerShape(16.dp)).background(c.high),contentScale=androidx.compose.ui.layout.ContentScale.Crop)
+        AsyncImage(thumbnail,null,Modifier.width(128.dp).aspectRatio(16f/9).clip(RoundedCornerShape(12.dp)).background(c.high),contentScale=androidx.compose.ui.layout.ContentScale.Crop)
         Column(Modifier.weight(1f)){Text(title,color=c.text,style=SingularityTheme.type.strong,maxLines=2,overflow=TextOverflow.Ellipsis);Text(meta,color=c.mid,style=SingularityTheme.type.caption)}
     }
 }
 @Composable fun VideoCardShelf(title: String,meta: String,thumbnail: String?,duration: String,onClick: ()->Unit){MetadataCard(title,meta,thumbnail,duration,Modifier.width(240.dp).clickable(onClick=onClick))}
 @Composable fun FilterChipRow(labels: List<String>,selected: Int,onSelect: (Int)->Unit) {
     val c=SingularityTheme.colors
-    Row(Modifier.horizontalScroll(rememberScrollState()).selectableGroup(),horizontalArrangement=Arrangement.spacedBy(8.dp)){labels.forEachIndexed{i,s->Box(Modifier.heightIn(min=48.dp).clip(RoundedCornerShape(10.dp)).background(if(i==selected)c.text else c.surface).selectable(i==selected,role=Role.Tab){onSelect(i)}.padding(horizontal=16.dp,vertical=12.dp)){Text(s,color=if(i==selected)c.void else c.mid,style=SingularityTheme.type.label)}}}
+    Row(Modifier.horizontalScroll(rememberScrollState()).selectableGroup(),horizontalArrangement=Arrangement.spacedBy(8.dp)){labels.forEachIndexed{i,s->Box(Modifier.heightIn(min=48.dp).clip(CircleShape).background(if(i==selected)c.text else c.surface).selectable(i==selected,role=Role.Tab){onSelect(i)}.padding(horizontal=16.dp,vertical=12.dp)){Text(s,color=if(i==selected)c.void else c.mid,style=SingularityTheme.type.label)}}}
 }
 
 @Composable fun SingularitySheet(onDismiss: ()->Unit,content: @Composable ColumnScope.()->Unit) {
@@ -264,5 +264,5 @@ import kotlin.random.Random
 }
 
 @Composable fun SectionHeader(text: String) {
-    Text(text.uppercase(),color=SingularityTheme.colors.mid,style=SingularityTheme.type.eyebrow,modifier=Modifier.padding(top=12.dp,bottom=4.dp))
+    Text(text,color=SingularityTheme.colors.text,style=SingularityTheme.type.title,modifier=Modifier.padding(top=12.dp,bottom=4.dp))
 }

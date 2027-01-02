@@ -88,7 +88,7 @@ import java.util.Locale
                 }
             }
         item(key="identity",contentType="identity"){
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.surface).border(1.dp,c.border,RoundedCornerShape(18.dp)).padding(horizontal=16.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.surface).padding(horizontal=16.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                 Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
                     Text("AstraYT",color=c.text,style=SingularityTheme.type.small,modifier=Modifier.weight(1f))
                     Text(BuildConfig.VERSION_NAME,color=c.mid,style=SingularityTheme.type.label)
@@ -217,8 +217,8 @@ import java.util.Locale
 @Composable private fun SettingsGroup(title:String="",content:@Composable ColumnScope.()->Unit) {
     val c=SingularityTheme.colors
     Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
-        if(title.isNotBlank())Text(title.uppercase(),color=c.mid,style=SingularityTheme.type.eyebrow,modifier=Modifier.padding(start=4.dp,bottom=4.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.surface).border(1.dp,c.border,RoundedCornerShape(18.dp)).padding(horizontal=16.dp,vertical=4.dp),verticalArrangement=Arrangement.spacedBy(0.dp),content=content)
+        if(title.isNotBlank())Text(title,color=c.text,style=SingularityTheme.type.title,modifier=Modifier.padding(start=4.dp,bottom=4.dp))
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.surface).padding(horizontal=16.dp,vertical=4.dp),verticalArrangement=Arrangement.spacedBy(0.dp),content=content)
     }
 }
 @Composable private fun SettingDivider(){Box(Modifier.fillMaxWidth().height(1.dp).background(SingularityTheme.colors.hairline.copy(alpha=.5f)))}

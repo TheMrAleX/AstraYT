@@ -69,20 +69,17 @@ fun libraryMeta(context:Context,video:VideoEntity):String=buildList {
 @Composable fun CaptureScreen(model:CaptureModel,settings:Settings,recent:List<VideoEntity>,onPlay:(VideoEntity)->Unit) {
     val state by model.state.collectAsStateWithLifecycle();val c=SingularityTheme.colors
     val clipboard=LocalClipboardManager.current
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top=20.dp),verticalAlignment=Alignment.CenterVertically){Text(stringResource(R.string.app_name),color=c.text,style=SingularityTheme.type.title,modifier=Modifier.weight(1f));Text(stringResource(R.string.capture_kicker),color=c.low,style=SingularityTheme.type.eyebrow)}
-        Box(Modifier.fillMaxWidth().height(if(LocalConfiguration.current.screenHeightDp<700)100.dp else 148.dp),contentAlignment=Alignment.Center){BlackHoleHero(if(LocalConfiguration.current.screenHeightDp<700)128.dp else 180.dp)}
+    val short=LocalConfiguration.current.screenHeightDp<700
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+        Text(stringResource(R.string.app_name),color=c.text,style=SingularityTheme.type.title,modifier=Modifier.padding(top=20.dp))
+        Box(Modifier.fillMaxWidth().height(if(short)130.dp else 200.dp).background(Brush.radialGradient(listOf(c.accent.copy(alpha=.22f),Color.Transparent))),contentAlignment=Alignment.Center){BlackHoleHero(if(short)140.dp else 210.dp)}
         Text(stringResource(R.string.capture_title),color=c.text,style=SingularityTheme.type.display)
-        Text(stringResource(R.string.capture_body),color=c.mid,style=SingularityTheme.type.body)
-        SectionHeader(stringResource(R.string.video_link))
         LinkField(state.url,{model.input(it)},stringResource(R.string.paste_hint),model::openCapture)
-        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-            SingularityButton(stringResource(R.string.paste),{clipboard.getText()?.text?.let{model.input(it,true)}},Modifier.weight(1f))
-            if(state.url.isNotBlank())SingularityButton(stringResource(R.string.capture_open_options),model::openCapture,Modifier.weight(1f),variant="secondary")
-        }
+        SingularityButton(stringResource(R.string.paste),{clipboard.getText()?.text?.let{model.input(it,true)}},Modifier.fillMaxWidth())
+        if(state.url.isNotBlank())SingularityButton(stringResource(R.string.capture_open_options),model::openCapture,Modifier.fillMaxWidth(),variant="secondary")
         if(recent.isNotEmpty()){
             SectionHeader(stringResource(R.string.recent_captures))
-            LazyRow(horizontalArrangement=Arrangement.spacedBy(12.dp)){items(recent.take(8),key={it.id},contentType={"shelf"}){v->VideoCardShelf(v.title,v.channelName,v.thumbnailPath,Formatters.duration(v.durationMs)){onPlay(v)}}}
+            Column{recent.take(6).forEach{v->VideoCardCompact(v.title,"${v.channelName} · ${Formatters.duration(v.durationMs)}",v.thumbnailPath){onPlay(v)}}}
         }
         Spacer(Modifier.height(16.dp))
     }
