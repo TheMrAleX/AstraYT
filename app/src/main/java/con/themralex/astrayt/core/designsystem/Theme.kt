@@ -39,7 +39,7 @@ object SingularityTheme {
     val motion: SingularityMotion @Composable get()=LocalMotion.current
 }
 @Composable fun AstraTheme(pureBlack: Boolean=false, preset: String="EMBER", animations: Boolean=true, ambientAnimations:Boolean=animations, progressAnimations:Boolean=true, content: @Composable ()->Unit) {
-    val c=SingularityColors(void=if(pureBlack) Color.Black else Color(0xFF09080D), accent=when(preset){"PLASMA"->Color(0xFFD48FA7);"BLUESHIFT"->Color(0xFF8BAADC);else->Color(0xFFFF9F52)})
+    val c=SingularityColors(void=if(pureBlack) Color.Black else Color(0xFF09080D), accent=Color(0xFFFF9F52))
     CompositionLocalProvider(LocalColors provides c,LocalType provides SingularityType(),LocalMotion provides SingularityMotion(animations,ambientEnabled=ambientAnimations,progressEnabled=progressAnimations)) {
         val t=SingularityType()
         MaterialTheme(typography=Typography(bodyLarge=t.body,bodyMedium=t.body,bodySmall=t.caption,titleLarge=t.title,titleMedium=t.small,labelLarge=t.label),colorScheme=darkColorScheme(primary=c.accent, onPrimary=c.void, background=c.void,onBackground=c.text,surface=c.surface,onSurface=c.text,error=c.error), content=content)

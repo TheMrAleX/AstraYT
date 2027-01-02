@@ -164,80 +164,72 @@ fun libraryMeta(context:Context,video:VideoEntity):String=buildList {
     var completedExpanded by rememberSaveable{mutableStateOf(false)}
     val pending by model.pending.collectAsStateWithLifecycle()
     val swipeThreshold=with(LocalDensity.current){96.dp.toPx()}
+    val running=allRows.filter{it.state in setOf("FETCHING","DOWNLOADING","MUXING","SUBTITLES")}
+    val waiting=allRows.count{it.state=="QUEUED"}
+    val offline=allRows.any{it.state=="WAITING_NETWORK"}
     Column(Modifier.fillMaxSize().padding(horizontal=20.dp)) {
-        Column(Modifier.fillMaxWidth().padding(top=24.dp,bottom=8.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-            Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
+        Row(Modifier.fillMaxWidth().padding(top=20.dp,bottom=4.dp),verticalAlignment=Alignment.CenterVertically){
+            Column(Modifier.weight(1f)){
                 Text(stringResource(R.string.queue),color=c.text,style=SingularityTheme.type.headline)
-                Text(stringResource(R.string.queue_subtitle),color=c.mid,style=SingularityTheme.type.body)
+                Text(if(allRows.isEmpty())stringResource(R.string.queue_subtitle) else if(offline)stringResource(R.string.waiting_network) else "${running.size} ${stringResource(R.string.downloading)} · $waiting ${stringResource(R.string.queued)}",color=c.mid,style=SingularityTheme.type.caption)
             }
-            if(allRows.isNotEmpty()){
-                val active=CollectionPolicy.taskCount(allRows.filter{it.state in setOf("FETCHING","DOWNLOADING","MUXING","SUBTITLES")})
-                Row(Modifier.fillMaxWidth().heightIn(min=40.dp),verticalAlignment=Alignment.CenterVertically){
-                    Text(pluralStringResource(R.plurals.queue_activity,active,active,Formatters.bytes(progress.values.sumOf{it.speed})),color=c.accent,style=SingularityTheme.type.label.copy(fontFeatureSettings="tnum"),maxLines=1,overflow=TextOverflow.Ellipsis)
-                }
-                Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){SingularityButton(stringResource(R.string.pause_all),{model.pauseAll()},variant="secondary");SingularityButton(stringResource(R.string.resume_all),{model.resumeAll()},variant="secondary");SingularityButton(stringResource(R.string.clear_done),{model.clear()},variant="tertiary")}
-            }
+            if(running.isNotEmpty()||waiting>0)SingularityIcon(Icons.Rounded.Pause,stringResource(R.string.pause_all),{model.pauseAll()})
+            if(allRows.any{it.state=="PAUSED"||it.state=="FAILED"})SingularityIcon(Icons.Rounded.PlayArrow,stringResource(R.string.resume_all),{model.resumeAll()})
+            if(allRows.any{it.state=="DONE"||it.state=="CANCELED"})SingularityIcon(Icons.Rounded.DoneAll,stringResource(R.string.clear_done),{model.clear()})
         }
         if(allRows.isEmpty())EmptyState(stringResource(R.string.empty_queue),stringResource(R.string.empty_queue_body))
-        LazyColumn(verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)) {
-            allRows.firstOrNull{it.state=="DOWNLOADING"}?.let{active->item(key="black-hole",contentType="hero"){
+        val hero=rows.firstOrNull{it.state=="DOWNLOADING"}
+        LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(bottom=16.dp)) {
+            if(offline)item(key="offline"){Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.accent.copy(alpha=.12f)).padding(16.dp)){
+                Text(stringResource(R.string.waiting_network),color=c.accent,style=SingularityTheme.type.strong)
+            }}
+            hero?.let{active->item(key="black-hole"){
                 val p=progress[active.id]
                 val fraction=p?.fraction ?: if(active.bytesTotal>0)active.bytesDone.toFloat()/active.bytesTotal else 0f
-                QueueHero(active.title,fraction,p?.let{"${Formatters.bytes(it.speed)}/s"}.orEmpty())
+                Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
+                    QueueHero(active.title,fraction,p?.let{"${Formatters.bytes(it.speed)}/s · ${Formatters.duration(it.eta.coerceAtLeast(0)*1000)}"}.orEmpty())
+                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                        SingularityButton(stringResource(R.string.pause),{model.pause(active.id)},Modifier.weight(1f),variant="secondary")
+                        SingularityButton(stringResource(R.string.options),{menu=active},Modifier.weight(1f),variant="secondary")
+                    }
+                }
             }}
-            items(playlists.filter{list->allRows.any{it.playlistId==list.id}},key={"collection-${it.id}"},contentType={"collection"}){list->
+            items(playlists.filter{list->allRows.any{it.playlistId==list.id}},key={"collection-${it.id}"}){list->
                 QueueCollection(list,allRows.filter{it.playlistId==list.id},progress,model,onPlayDownload)
             }
             val groups=listOf("DOWNLOADING","FETCHING","MUXING","SUBTITLES","QUEUED","WAITING_NETWORK","PAUSED","FAILED","DONE","CANCELED")
-            groups.forEach { group->val entries=rows.filter{it.state==group};if(entries.isNotEmpty()) {
-                item(key="section-$group",contentType="header"){if(group=="DONE")SettingsRow(Icons.Rounded.DoneAll,stringResource(R.string.done),value=entries.size.toString(),onClick={completedExpanded=!completedExpanded})else SectionHeader(stringResource(stateResource(group)))}
-                if(group!="DONE" || completedExpanded)items(entries,key={it.id},contentType={"download"}){row->
+            groups.forEach{group->val entries=rows.filter{it.state==group && it.id!=hero?.id};if(entries.isNotEmpty()){
+                item(key="section-$group"){if(group=="DONE")SettingsRow(Icons.Rounded.DoneAll,stringResource(R.string.done),value=entries.size.toString(),onClick={completedExpanded=!completedExpanded}) else SectionHeader(stringResource(stateResource(group)))}
+                if(group!="DONE"||completedExpanded)items(entries,key={it.id}){row->
                     val p=progress[row.id]
                     var drag by remember(row.id){mutableFloatStateOf(0f)}
-                    GlassCard(Modifier.offset{IntOffset(drag.toInt(),0)}.pointerInput(row.id,row.state,swipeThreshold){detectHorizontalDragGestures(onDragEnd={if(drag < -swipeThreshold && row.state!="DONE")model.cancelWithUndo(row.id) else if(drag>swipeThreshold)model.priority(row.id);drag=0f},onDragCancel={drag=0f}){change,amount->change.consume();drag=(drag+amount).coerceIn(-swipeThreshold*1.2f,swipeThreshold*1.2f)}}.pointerInput(row.id){detectTapGestures(onLongPress={menu=row})}) {
-                    val options=remember(row.optionsJson){runCatching{kotlinx.serialization.json.Json.decodeFromString<con.themralex.astrayt.download.DownloadOptions>(row.optionsJson)}.getOrNull()}
                     val fraction=(p?.fraction ?: if(row.bytesTotal>0)row.bytesDone.toFloat()/row.bytesTotal else 0f).coerceIn(0f,1f)
-                    val resume=row.state in setOf("PAUSED","FAILED")
-                    val statusColor=when(row.state){"FAILED"->c.error;"DONE"->c.success;"PAUSED","QUEUED"->c.low;else->c.accent}
-                    Row(verticalAlignment=Alignment.Top,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                        Box(Modifier.width(104.dp).aspectRatio(16f/9).clip(RoundedCornerShape(10.dp)).background(c.high)) {
+                    val resume=row.state=="PAUSED"||row.state=="FAILED"
+                    val detail=when{
+                        row.id in pending->stringResource(R.string.cancel_pending)+" · "+stringResource(R.string.undo)
+                        row.state=="FAILED"->stringResource(Errors.string(row.errorCode))
+                        row.errorCode=="TIMELINE_DOWNLOAD"->stringResource(R.string.timeline_partial)
+                        row.errorCode=="SUBTITLE_DOWNLOAD"->stringResource(R.string.subtitle_failed)
+                        row.bytesTotal>0->"${Formatters.bytes(p?.done ?: row.bytesDone)} / ${Formatters.bytes(row.bytesTotal)}"
+                        else->row.channelName
+                    }
+                    Row(Modifier.fillMaxWidth().offset{IntOffset(drag.toInt(),0)}
+                        .pointerInput(row.id,row.state,swipeThreshold){detectHorizontalDragGestures(onDragEnd={if(drag < -swipeThreshold && row.state!="DONE")model.cancelWithUndo(row.id) else if(drag>swipeThreshold)model.priority(row.id);drag=0f},onDragCancel={drag=0f}){change,amount->change.consume();drag=(drag+amount).coerceIn(-swipeThreshold*1.2f,swipeThreshold*1.2f)}}
+                        .pointerInput(row.id){detectTapGestures(onTap={if(row.id in pending)model.undoCancel(row.id) else if(row.state=="DONE")onPlayDownload(row.id)},onLongPress={menu=row})}
+                        .padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+                        Box(Modifier.width(112.dp).aspectRatio(16f/9).clip(RoundedCornerShape(12.dp)).background(c.high)){
                             coil3.compose.AsyncImage(row.thumbnailPath,null,Modifier.fillMaxSize(),contentScale=androidx.compose.ui.layout.ContentScale.Crop)
-                            Text(if(options?.audioOnly==true)stringResource(R.string.audio)else if(options?.height==Int.MAX_VALUE)stringResource(R.string.max)else "${options?.height ?: 1080}p",color=Color.White,style=SingularityTheme.type.caption,modifier=Modifier.align(Alignment.BottomEnd).padding(4.dp).background(Color.Black.copy(alpha=.8f),RoundedCornerShape(4.dp)).padding(horizontal=4.dp,vertical=2.dp))
+                            if(resume&&fraction>0f)Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(fraction).height(3.dp).background(c.accent))
                         }
-                        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                            Text(row.title,color=c.text,style=SingularityTheme.type.strong,minLines=2,maxLines=2,overflow=TextOverflow.Ellipsis)
-                            Text(row.channelName.ifBlank{"—"},color=c.low,style=SingularityTheme.type.caption,maxLines=1,overflow=TextOverflow.Ellipsis)
-                            val limited=options!=null && options.planPinned && !options.audioOnly && options.requestedHeight!=null && options.requestedHeight!=Int.MAX_VALUE && options.height<options.requestedHeight
-                            val language=options?.audioLanguage?.let{Locale.forLanguageTag(it).displayName} ?: options?.details?.tracks?.firstOrNull{it.id==options.trackId}?.let{Locale.forLanguageTag(it.locale).displayName}
-                            Text(listOfNotNull(language?.takeIf{it.isNotBlank()},if(limited)stringResource(R.string.quality_available,options.height)else null).joinToString(" · ").ifBlank{"—"},color=if(limited)c.warning else c.mid,style=SingularityTheme.type.caption,maxLines=1,overflow=TextOverflow.Ellipsis)
+                        Column(Modifier.weight(1f)){
+                            Text(row.title,color=c.text,style=SingularityTheme.type.strong,maxLines=2,overflow=TextOverflow.Ellipsis)
+                            Text(detail,color=if(row.state=="FAILED")c.error else c.mid,style=SingularityTheme.type.caption,maxLines=2,overflow=TextOverflow.Ellipsis)
                         }
-                        SingularityIcon(Icons.Rounded.MoreVert,stringResource(R.string.options),{menu=row})
+                        if(row.state=="DONE")SingularityIcon(Icons.Rounded.PlayArrow,stringResource(R.string.play),{onPlayDownload(row.id)})
+                        else if(resume)SingularityIcon(Icons.Rounded.Refresh,stringResource(R.string.resume),{model.resume(row.id)})
+                        else SingularityIcon(Icons.Rounded.MoreVert,stringResource(R.string.options),{menu=row})
                     }
-                    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                            Row(verticalAlignment=Alignment.CenterVertically) {
-                                Box(Modifier.size(6.dp).background(statusColor,CircleShape));Spacer(Modifier.width(6.dp))
-                                Text(stringResource(stateResource(row.state)),color=statusColor,style=SingularityTheme.type.label,modifier=Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis)
-                                if(row.state in setOf("DOWNLOADING","PAUSED"))Text("${(fraction*100).toInt()} %",color=c.text,style=SingularityTheme.type.label.copy(fontFeatureSettings="tnum"))
-                            }
-                            if(row.state in setOf("FETCHING","MUXING","SUBTITLES","WAITING_NETWORK") || (row.state=="DOWNLOADING" && (p?.total ?: row.bytesTotal)<=0))QueueActivityLine()else AccretionProgressBar(if(row.state=="DONE")1f else fraction,height=3.dp)
-                            val done=p?.done ?: row.bytesDone;val total=p?.total ?: row.bytesTotal
-                            Box(Modifier.fillMaxWidth().heightIn(min=48.dp).then(if(row.id in pending)Modifier.clickable(role=Role.Button){model.undoCancel(row.id)}else Modifier),contentAlignment=Alignment.CenterStart) {
-                                if(row.id in pending)Text(stringResource(R.string.cancel_pending)+"\n"+stringResource(R.string.undo),color=c.accent,style=SingularityTheme.type.caption,minLines=2,maxLines=2,overflow=TextOverflow.Ellipsis)
-                                else if(row.state=="DONE" && row.errorCode=="TIMELINE_DOWNLOAD")Text(stringResource(R.string.timeline_partial),color=c.warning,style=SingularityTheme.type.caption,minLines=2,maxLines=2,overflow=TextOverflow.Ellipsis)
-                                else if(row.state=="DONE" && row.errorCode=="SUBTITLE_DOWNLOAD")Text(stringResource(R.string.subtitle_failed),color=c.warning,style=SingularityTheme.type.caption,minLines=2,maxLines=2,overflow=TextOverflow.Ellipsis)
-                                else if(row.state=="FAILED")Text(stringResource(Errors.string(row.errorCode)),color=c.error,style=SingularityTheme.type.caption,minLines=2,maxLines=2,overflow=TextOverflow.Ellipsis)
-                                else Column {
-                                    Text(if(total>0)"${Formatters.bytes(done)} / ${Formatters.bytes(total)}"else Formatters.bytes(done),color=c.low,style=SingularityTheme.type.caption.copy(fontFeatureSettings="tnum"),maxLines=1,overflow=TextOverflow.Ellipsis)
-                                    Text(if(row.state=="DOWNLOADING" && (p?.speed ?: 0)>0)"${Formatters.bytes(p!!.speed)}/s · ${Formatters.duration(p.eta.coerceAtLeast(0)*1000)}"else "—",color=c.mid,style=SingularityTheme.type.caption.copy(fontFeatureSettings="tnum"),maxLines=1,overflow=TextOverflow.Ellipsis)
-                                }
-                            }
-                        }
-                        if(row.state !in setOf("DONE","CANCELED"))SingularityIcon(if(resume)Icons.Rounded.PlayArrow else Icons.Rounded.Pause,stringResource(if(row.state=="FAILED")R.string.retry else if(resume)R.string.resume else R.string.pause),{if(resume)model.resume(row.id)else model.pause(row.id)},Modifier.background(c.high,CircleShape))
-                        else if(row.state=="DONE")SingularityIcon(Icons.Rounded.PlayCircle,stringResource(R.string.play),{onPlayDownload(row.id)})else Icon(Icons.Rounded.Cancel,null,tint=statusColor,modifier=Modifier.padding(12.dp).size(24.dp))
-                    }
-
-                }}
+                }
             }}
         }
     }

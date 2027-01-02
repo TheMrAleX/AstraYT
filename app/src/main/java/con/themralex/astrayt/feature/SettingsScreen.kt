@@ -110,17 +110,6 @@ import java.util.Locale
         }
         if(destination=="appearance")item(key="appearance",contentType="settings-group"){
             SettingsGroup {
-                FlowRow(Modifier.fillMaxWidth().padding(vertical=12.dp).selectableGroup(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-                    listOf("EMBER" to c.ember,"PLASMA" to c.plasma,"BLUESHIFT" to c.blueshift).forEach{(preset,color)->
-                        val selected=settings.accentPreset==preset
-                        val fill by animateColorAsState(if(selected)color.copy(alpha=.12f)else c.abyss,tween(if(SingularityTheme.motion.enabled)180 else 0),label="accent")
-                        Row(Modifier.widthIn(min=88.dp).heightIn(min=48.dp).clip(RoundedCornerShape(10.dp)).background(fill).border(1.dp,if(selected)color else c.hairline,RoundedCornerShape(12.dp)).selectable(selected,role=Role.RadioButton){model.change{it.copy(accentPreset=preset)}}.padding(horizontal=8.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center){
-                            Box(Modifier.padding(end=6.dp).size(14.dp).background(color,CircleShape),contentAlignment=Alignment.Center){if(selected)Icon(Icons.Rounded.Check,null,tint=c.void,modifier=Modifier.size(12.dp))}
-                            Text(stringResource(when(preset){"PLASMA"->R.string.accent_rose;"BLUESHIFT"->R.string.accent_blue;else->R.string.accent_amber}),color=if(selected)c.text else c.mid,style=SingularityTheme.type.label)
-                        }
-                    }
-                }
-                SettingDivider()
                 SettingToggle(stringResource(R.string.amoled),stringResource(R.string.settings_amoled_body),settings.amoledPureBlack){v->model.change{it.copy(amoledPureBlack=v)}}
                 SettingDivider()
                 SettingToggle(stringResource(R.string.animations),stringResource(R.string.settings_motion_body),settings.animationsEnabled){v->model.change{it.copy(animationsEnabled=v)}}
