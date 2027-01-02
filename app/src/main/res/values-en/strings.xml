@@ -323,4 +323,8 @@
     <plurals name="collection_selection"><item quantity="one">%1$d of %2$d selected</item><item quantity="other">%1$d of %2$d selected</item></plurals>
     <string name="setting_autoplay">Autoplay next video</string>
     <string name="setting_autoplay_body">Play the next one when this ends</string>
+    <string name="hero_frozen">Held at the horizon</string>
+    <string name="hero_cancel">Cancel</string>
+    <string name="hero_left">%s left</string>
+    <string name="queue_problems">Needs attention</string>
 </resources>

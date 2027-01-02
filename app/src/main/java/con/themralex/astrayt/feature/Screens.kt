@@ -178,28 +178,30 @@ fun libraryMeta(context:Context,video:VideoEntity):String=buildList {
             if(allRows.any{it.state=="DONE"||it.state=="CANCELED"})SingularityIcon(Icons.Rounded.DoneAll,stringResource(R.string.clear_done),{model.clear()})
         }
         if(allRows.isEmpty())EmptyState(stringResource(R.string.empty_queue),stringResource(R.string.empty_queue_body))
-        val hero=rows.firstOrNull{it.state=="DOWNLOADING"}
+        var heroId by rememberSaveable{mutableStateOf<Long?>(null)}
+        val order=listOf("DOWNLOADING","MUXING","SUBTITLES","FETCHING","WAITING_NETWORK","PAUSED","QUEUED")
+        val hero=allRows.firstOrNull{it.id==heroId && it.state in order && it.state!="QUEUED"} ?: order.firstNotNullOfOrNull{st->allRows.firstOrNull{it.state==st}}
+        SideEffect{heroId=hero?.id}
         LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(bottom=16.dp)) {
             if(offline)item(key="offline"){Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.accent.copy(alpha=.12f)).padding(16.dp)){
                 Text(stringResource(R.string.waiting_network),color=c.accent,style=SingularityTheme.type.strong)
             }}
             hero?.let{active->item(key="black-hole"){
                 val p=progress[active.id]
-                val fraction=p?.fraction ?: if(active.bytesTotal>0)active.bytesDone.toFloat()/active.bytesTotal else 0f
-                Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
-                    QueueHero(active.title,fraction,p?.let{"${Formatters.bytes(it.speed)}/s · ${Formatters.duration(it.eta.coerceAtLeast(0)*1000)}"}.orEmpty())
-                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                        SingularityButton(stringResource(R.string.pause),{model.pause(active.id)},Modifier.weight(1f),variant="secondary")
-                        SingularityButton(stringResource(R.string.options),{menu=active},Modifier.weight(1f),variant="secondary")
-                    }
-                }
+                QueueHero(active,p?.done ?: active.bytesDone,p?.total?.takeIf{it>0} ?: active.bytesTotal,
+                    if(active.state=="DOWNLOADING") p?.speed ?: 0L else 0L,
+                    if(active.state=="DOWNLOADING") p?.let{Formatters.duration(it.eta.coerceAtLeast(0)*1000)} else null,
+                    active.id in pending,
+                    onToggle={if(active.state=="PAUSED")model.resume(active.id) else model.pause(active.id)},
+                    onCancel={if(active.id in pending)model.undoCancel(active.id) else model.cancelWithUndo(active.id)},
+                    onOptions={menu=active})
             }}
             items(playlists.filter{list->allRows.any{it.playlistId==list.id}},key={"collection-${it.id}"}){list->
                 QueueCollection(list,allRows.filter{it.playlistId==list.id},progress,model,onPlayDownload)
             }
             val groups=listOf("DOWNLOADING","FETCHING","MUXING","SUBTITLES","QUEUED","WAITING_NETWORK","PAUSED","FAILED","DONE","CANCELED")
             groups.forEach{group->val entries=rows.filter{it.state==group && it.id!=hero?.id};if(entries.isNotEmpty()){
-                item(key="section-$group"){if(group=="DONE")SettingsRow(Icons.Rounded.DoneAll,stringResource(R.string.done),value=entries.size.toString(),onClick={completedExpanded=!completedExpanded}) else SectionHeader(stringResource(stateResource(group)))}
+                item(key="section-$group"){if(group=="DONE")SettingsRow(Icons.Rounded.DoneAll,stringResource(R.string.done),value=entries.size.toString(),onClick={completedExpanded=!completedExpanded}) else SectionHeader(stringResource(if(group=="FAILED")R.string.queue_problems else stateResource(group)))}
                 if(group!="DONE"||completedExpanded)items(entries,key={it.id}){row->
                     val p=progress[row.id]
                     var drag by remember(row.id){mutableFloatStateOf(0f)}
