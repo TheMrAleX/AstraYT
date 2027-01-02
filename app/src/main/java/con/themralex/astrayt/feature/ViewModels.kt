@@ -31,7 +31,7 @@ abstract class ScreenModel:ViewModel() {
     val state=_state.asStateFlow()
     private var fetch:Job?=null
     private var heightChosen=false
-    init {work{val p=prefs.flow.first();if(!heightChosen)_state.value=_state.value.copy(height=p.defaultMaxQuality)};if(_state.value.url.isNotBlank())input(_state.value.url)}
+    init {work{val p=prefs.flow.first();if(!heightChosen)_state.value=_state.value.copy(height=if(prefs.metered())p.mobileMaxQuality else p.defaultMaxQuality)};if(_state.value.url.isNotBlank())input(_state.value.url)}
     fun input(url:String,immediate:Boolean=false,refresh:Boolean=false){if(_state.value.busy)return;val previous=_state.value.takeIf{refresh && UrlParser.parse(it.url)==UrlParser.parse(url)};saved["url"]=url;fetch?.cancel();_state.value=CaptureState(url=url,height=_state.value.height,audioOnly=_state.value.audioOnly,modalOpen=_state.value.modalOpen || (url.isNotBlank() && (immediate || UrlParser.parse(url)!=null)));if(url.isBlank())return
         fetch=work {
             if(!immediate)delay(400)

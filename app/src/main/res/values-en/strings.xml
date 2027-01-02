@@ -327,4 +327,26 @@
     <string name="hero_cancel">Cancel</string>
     <string name="hero_left">%s left</string>
     <string name="queue_problems">Needs attention</string>
+    <string name="appearance_short">Pure black and motion</string>
+    <string name="quality_summary">Wi-Fi %1$s, data %2$s</string>
+    <string name="sec_language">Language</string>
+    <string name="sec_playback">Playback</string>
+    <string name="sec_quality">Quality</string>
+    <string name="sec_network">Network</string>
+    <string name="sec_advanced">Advanced</string>
+    <string name="sec_data">Space and data</string>
+    <string name="wifi_quality">On Wi-Fi</string>
+    <string name="mobile_quality">On mobile data</string>
+    <string name="dub_mode">When a dub exists</string>
+    <string name="dub_ask">Ask</string>
+    <string name="dub_dubbed">Dubbed</string>
+    <string name="dub_original">Original</string>
+    <string name="seg_title">Sponsors and intros</string>
+    <string name="seg_none">Off</string>
+    <string name="seg_mark">Mark</string>
+    <string name="seg_skip">Skip</string>
+    <string name="seg_cut">Cut</string>
+    <string name="free_space">%1$s free on this phone</string>
+    <string name="video_audio">Video %1$s, audio %2$s</string>
+    <string name="clear_history">Clear search history</string>
 </resources>

@@ -327,4 +327,26 @@
     <string name="hero_cancel">Cancelar</string>
     <string name="hero_left">faltan %s</string>
     <string name="queue_problems">Con problemas</string>
+    <string name="appearance_short">Negro puro y animaciones</string>
+    <string name="quality_summary">Wi-Fi %1$s, datos %2$s</string>
+    <string name="sec_language">Idioma</string>
+    <string name="sec_playback">Reproducción</string>
+    <string name="sec_quality">Calidad</string>
+    <string name="sec_network">Red</string>
+    <string name="sec_advanced">Avanzado</string>
+    <string name="sec_data">Liberar espacio y datos</string>
+    <string name="wifi_quality">Con Wi-Fi</string>
+    <string name="mobile_quality">Con datos móviles</string>
+    <string name="dub_mode">Si hay doblaje</string>
+    <string name="dub_ask">Preguntar</string>
+    <string name="dub_dubbed">Doblado</string>
+    <string name="dub_original">Original</string>
+    <string name="seg_title">Patrocinios e intros</string>
+    <string name="seg_none">Nada</string>
+    <string name="seg_mark">Marcar</string>
+    <string name="seg_skip">Saltar</string>
+    <string name="seg_cut">Recortar</string>
+    <string name="free_space">%1$s libres en el teléfono</string>
+    <string name="video_audio">Vídeos %1$s, audio %2$s</string>
+    <string name="clear_history">Borrar historial de búsqueda</string>
 </resources>

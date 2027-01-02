@@ -71,7 +71,7 @@ import java.util.Locale
         if(destination=="home") {
             item(key="personal",contentType="settings-group") {
                 SettingsGroup(title=stringResource(R.string.settings_personal)) {
-                    SettingsEntry(Icons.Rounded.Palette,stringResource(R.string.appearance),subtitle=stringResource(R.string.settings_appearance_summary),onClick={page="appearance"})
+                    SettingsEntry(Icons.Rounded.Palette,stringResource(R.string.appearance),subtitle=stringResource(R.string.appearance_short),onClick={page="appearance"})
                     SettingDivider()
                     SettingsEntry(Icons.Rounded.Headphones,stringResource(R.string.settings_audio),subtitle=Locale.forLanguageTag(settings.preferredAudioLanguage).displayName,onClick={page="audio"})
                     SettingDivider()
@@ -80,9 +80,9 @@ import java.util.Locale
             }
             item(key="management",contentType="settings-group") {
                 SettingsGroup(title=stringResource(R.string.settings_manage)) {
-                    SettingsEntry(Icons.Rounded.Downloading,stringResource(R.string.downloads),subtitle=stringResource(R.string.settings_downloads_summary,if(settings.defaultMaxQuality==Int.MAX_VALUE)stringResource(R.string.max)else "${settings.defaultMaxQuality}p",settings.maxConcurrentDownloads),onClick={page="downloads"})
+                    SettingsEntry(Icons.Rounded.Downloading,stringResource(R.string.downloads),subtitle=stringResource(R.string.quality_summary,qualityLabel(settings.defaultMaxQuality),qualityLabel(settings.mobileMaxQuality)),onClick={page="downloads"})
                     SettingDivider()
-                    SettingsEntry(Icons.Rounded.ContentCut,stringResource(R.string.timeline_settings),subtitle=stringResource(R.string.timeline_summary),onClick={page="sponsorblock"})
+                    SettingsEntry(Icons.Rounded.ContentCut,stringResource(R.string.timeline_settings),subtitle=stringResource(segmentLabels[segmentMode(settings)]),onClick={page="sponsorblock"})
                     SettingDivider()
                     SettingsEntry(Icons.Rounded.Storage,stringResource(R.string.storage),subtitle=stringResource(R.string.settings_library_size,Formatters.bytes(storedBytes)),onClick={page="storage"})
                 }
@@ -116,17 +116,21 @@ import java.util.Locale
             }
         }
         if(destination=="audio")item(key="audio",contentType="settings-group"){
-            SettingsGroup {
-                SettingsEntry(Icons.Rounded.Language,stringResource(R.string.preferred_language),value=Locale.forLanguageTag(settings.preferredAudioLanguage).displayName,onClick={sheet="language"})
-                SettingDivider()
-                SettingToggle(stringResource(R.string.ask_alternatives),stringResource(R.string.settings_ask_body),settings.askWhenAlternatives){v->model.change{it.copy(askWhenAlternatives=v)}}
-                SettingDivider()
-                SettingToggle(stringResource(R.string.setting_autoplay),stringResource(R.string.setting_autoplay_body),settings.autoplayNext){v->model.change{it.copy(autoplayNext=v)}}
-                SettingDivider()
-                SettingToggle(stringResource(R.string.auto_dub),stringResource(R.string.settings_dub_body),settings.autoPickDubbed){v->model.change{it.copy(autoPickDubbed=v)}}
-                settings.rememberedAudioLanguage?.let{language->SettingDivider();SettingsEntry(Icons.Rounded.Bookmark,stringResource(R.string.remembered_audio),subtitle=Locale.forLanguageTag(language).displayName,trailing={SingularityIcon(Icons.Rounded.Close,stringResource(R.string.forget_audio),{model.change{it.copy(rememberedAudioLanguage=null)}})})}
-                SettingDivider()
-                SettingsEntry(Icons.Rounded.History,stringResource(R.string.remembered_channels),value=channels.size.toString(),onClick={sheet="channels"})
+            Column(verticalArrangement=Arrangement.spacedBy(20.dp)){
+                SettingsGroup(stringResource(R.string.sec_language)){
+                    SettingsEntry(Icons.Rounded.Language,stringResource(R.string.preferred_language),value=Locale.forLanguageTag(settings.preferredAudioLanguage).displayName,onClick={sheet="language"})
+                    SettingDivider()
+                    Column(Modifier.padding(vertical=12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                        Text(stringResource(R.string.dub_mode),color=c.text,style=SingularityTheme.type.strong)
+                        ChoiceGrid(listOf(R.string.dub_ask,R.string.dub_dubbed,R.string.dub_original).map{stringResource(it)},if(settings.askWhenAlternatives)0 else if(settings.autoPickDubbed)1 else 2){i->model.change{it.copy(askWhenAlternatives=i==0,autoPickDubbed=i==1)}}
+                    }
+                    settings.rememberedAudioLanguage?.let{language->SettingDivider();SettingsEntry(Icons.Rounded.Bookmark,stringResource(R.string.remembered_audio),subtitle=Locale.forLanguageTag(language).displayName,trailing={SingularityIcon(Icons.Rounded.Close,stringResource(R.string.forget_audio),{model.change{it.copy(rememberedAudioLanguage=null)}})})}
+                    SettingDivider()
+                    SettingsEntry(Icons.Rounded.History,stringResource(R.string.remembered_channels),value=channels.size.toString(),onClick={sheet="channels"})
+                }
+                SettingsGroup(stringResource(R.string.sec_playback)){
+                    SettingToggle(stringResource(R.string.setting_autoplay),stringResource(R.string.setting_autoplay_body),settings.autoplayNext){v->model.change{it.copy(autoplayNext=v)}}
+                }
             }
         }
         if(destination=="subtitles")item(key="subtitles",contentType="settings-group"){
@@ -136,28 +140,35 @@ import java.util.Locale
             }
         }
         if(destination=="downloads")item(key="downloads",contentType="settings-group"){
-            SettingsGroup {
-                SettingsEntry(Icons.Rounded.HighQuality,stringResource(R.string.max_quality),value=if(settings.defaultMaxQuality==Int.MAX_VALUE)stringResource(R.string.max)else "${settings.defaultMaxQuality}p",onClick={sheet="quality"})
-                SettingDivider()
-                SettingNumber(stringResource(R.string.concurrent),stringResource(R.string.settings_concurrent_body),settings.maxConcurrentDownloads,1..5){v->model.change{it.copy(maxConcurrentDownloads=v)}}
-                SettingDivider()
-                SettingNumber(stringResource(R.string.connections),stringResource(R.string.settings_connections_body),settings.connectionsPerStream,1..6){v->model.change{it.copy(connectionsPerStream=v)}}
-                SettingDivider()
-                SettingToggle(stringResource(R.string.wifi_only),stringResource(R.string.settings_wifi_body),settings.wifiOnly){v->model.change{it.copy(wifiOnly=v)}}
-                SettingDivider()
-                SettingsEntry(Icons.Rounded.BatteryChargingFull,stringResource(R.string.battery),onClick={runCatching{context.startActivity(Intent(SystemSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))}})
+            Column(verticalArrangement=Arrangement.spacedBy(20.dp)){
+                SettingsGroup(stringResource(R.string.sec_quality)){
+                    SettingsEntry(Icons.Rounded.Wifi,stringResource(R.string.wifi_quality),value=qualityLabel(settings.defaultMaxQuality),onClick={sheet="quality"})
+                    SettingDivider()
+                    SettingsEntry(Icons.Rounded.SignalCellularAlt,stringResource(R.string.mobile_quality),value=qualityLabel(settings.mobileMaxQuality),onClick={sheet="mobile-quality"})
+                }
+                SettingsGroup(stringResource(R.string.sec_network)){
+                    SettingToggle(stringResource(R.string.wifi_only),stringResource(R.string.settings_wifi_body),settings.wifiOnly){v->model.change{it.copy(wifiOnly=v)}}
+                }
+                SettingsGroup(stringResource(R.string.sec_advanced)){
+                    SettingNumber(stringResource(R.string.concurrent),stringResource(R.string.settings_concurrent_body),settings.maxConcurrentDownloads,1..5){v->model.change{it.copy(maxConcurrentDownloads=v)}}
+                    SettingDivider()
+                    SettingNumber(stringResource(R.string.connections),stringResource(R.string.settings_connections_body),settings.connectionsPerStream,1..6){v->model.change{it.copy(connectionsPerStream=v)}}
+                    SettingDivider()
+                    SettingsEntry(Icons.Rounded.BatteryChargingFull,stringResource(R.string.battery),onClick={runCatching{context.startActivity(Intent(SystemSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))}})
+                }
             }
         }
         if(destination=="sponsorblock")item(key="sponsorblock",contentType="settings-group"){
             SettingsGroup {
                 SettingToggle(stringResource(R.string.chapter_recognition),stringResource(R.string.chapter_recognition_body),settings.chapterRecognitionEnabled){v->model.change{it.copy(chapterRecognitionEnabled=v)}}
                 SettingDivider()
-                SettingToggle(stringResource(R.string.sponsor_recognition),stringResource(R.string.timeline_offline),settings.sponsorRecognitionEnabled){v->model.change{it.copy(sponsorRecognitionEnabled=v)}}
-                if(settings.sponsorRecognitionEnabled){
-                    SettingDivider()
-                    SettingToggle(stringResource(R.string.sponsor_skip),stringResource(R.string.sponsor_skip_body),settings.sponsorSkipEnabled){v->model.change{it.copy(sponsorSkipEnabled=v)}}
+                SettingDivider()
+                Column(Modifier.padding(vertical=12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                    Text(stringResource(R.string.seg_title),color=c.text,style=SingularityTheme.type.strong)
+                    ChoiceGrid(segmentLabels.map{stringResource(it)},segmentMode(settings)){m->model.change{it.copy(sponsorRecognitionEnabled=m>0,sponsorSkipEnabled=m==2,sponsorBlockEnabled=m==3)}}
+                    if(segmentMode(settings)==3)Text(stringResource(R.string.sponsorblock_cuts),color=c.mid,style=SingularityTheme.type.label)
                 }
-                if(settings.sponsorRecognitionEnabled || settings.sponsorBlockEnabled){
+                if(segmentMode(settings)>0){
                     listOf("sponsor" to R.string.sb_sponsor,"intro" to R.string.sb_intro,"outro" to R.string.sb_outro,"selfpromo" to R.string.sb_selfpromo,"interaction" to R.string.sb_interaction,"music_offtopic" to R.string.sb_music,"preview" to R.string.sb_preview,"filler" to R.string.sb_filler).forEach{(key,label)->
                         SettingDivider()
                         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
@@ -166,16 +177,33 @@ import java.util.Locale
                         }
                     }
                 }
-                SettingDivider()
-                SettingToggle(stringResource(R.string.sponsorblock_enable),stringResource(R.string.sponsorblock_cuts),settings.sponsorBlockEnabled){v->model.change{it.copy(sponsorBlockEnabled=v)}}
             }
         }
         if(destination=="storage")item(key="storage",contentType="settings-group"){
-            SettingsGroup {
-                Column(Modifier.padding(vertical=16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){Text(stringResource(R.string.library),color=c.mid,style=SingularityTheme.type.label);Text(Formatters.bytes(storedBytes),color=c.text,style=SingularityTheme.type.headline)}
-                SettingsEntry(Icons.Rounded.CleaningServices,stringResource(R.string.clear_cache),subtitle=stringResource(R.string.settings_cache_body),onClick={model.clearCache(context)})
-                SettingDivider()
-                SettingsEntry(Icons.Rounded.Folder,stringResource(R.string.folder),subtitle="Movies/AstraYT · Music/AstraYT")
+            val free=remember{android.os.StatFs(android.os.Environment.getExternalStorageDirectory().path).availableBytes}
+            val audioBytes=remember(all){all.filter{it.mimeType.startsWith("audio")}.sumOf{it.fileSizeBytes}}
+            Column(verticalArrangement=Arrangement.spacedBy(20.dp)){
+                SettingsGroup{
+                    Column(Modifier.padding(vertical=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                        Text(Formatters.bytes(storedBytes),color=c.text,style=SingularityTheme.type.display)
+                        Text(stringResource(R.string.free_space,Formatters.bytes(free)),color=c.mid,style=SingularityTheme.type.label)
+                        Row(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(c.high)){
+                            val whole=(storedBytes+free).coerceAtLeast(1L).toFloat()
+                            val video=(storedBytes-audioBytes)/whole;val audio=audioBytes/whole
+                            if(video>0f)Box(Modifier.weight(video).fillMaxHeight().background(c.accent))
+                            if(audio>0f)Box(Modifier.weight(audio).fillMaxHeight().background(c.corona))
+                            if(1f-video-audio>0f)Spacer(Modifier.weight(1f-video-audio))
+                        }
+                        Text(stringResource(R.string.video_audio,Formatters.bytes(storedBytes-audioBytes),Formatters.bytes(audioBytes)),color=c.mid,style=SingularityTheme.type.label)
+                    }
+                }
+                SettingsGroup(stringResource(R.string.sec_data)){
+                    SettingsEntry(Icons.Rounded.CleaningServices,stringResource(R.string.clear_cache),subtitle=stringResource(R.string.settings_cache_body),onClick={model.clearCache(context)})
+                    SettingDivider()
+                    SettingsEntry(Icons.Rounded.History,stringResource(R.string.clear_history),subtitle=settings.recentSearches.size.toString(),onClick={model.change{it.copy(recentSearches=emptyList())}})
+                    SettingDivider()
+                    SettingsEntry(Icons.Rounded.Folder,stringResource(R.string.folder),subtitle="Movies/AstraYT · Music/AstraYT")
+                }
             }
         }
         if(destination=="about")item(key="about",contentType="settings-group"){
@@ -191,14 +219,15 @@ import java.util.Locale
     }
     }
     sheet?.let{kind->SingularitySheet({sheet=null}){
-        if(kind!="quality")SheetHeading(stringResource(when(kind){"language"->R.string.preferred_language;"subtitle-language"->R.string.subtitles;else->R.string.remembered_channels}),{sheet=null})
+        if(!kind.endsWith("quality"))SheetHeading(stringResource(when(kind){"language"->R.string.preferred_language;"subtitle-language"->R.string.subtitles;else->R.string.remembered_channels}),{sheet=null})
         when(kind){
         "language"->LanguagePicker(settings.preferredAudioLanguage){language->model.change{it.copy(preferredAudioLanguage=language,rememberedAudioLanguage=null)};sheet=null}
         "subtitle-language"-> {SettingsEntry(Icons.Rounded.ClosedCaptionOff,stringResource(R.string.subtitles_off),onClick={model.change{it.copy(subtitleLanguage=null)};sheet=null});LanguagePicker(settings.subtitleLanguage ?: settings.preferredAudioLanguage){language->model.change{it.copy(subtitleLanguage=language)};sheet=null}}
-        "quality"->{
-            SheetHeading(stringResource(R.string.max_quality),{sheet=null})
+        "quality","mobile-quality"->{
+            val mobile=kind=="mobile-quality"
+            SheetHeading(stringResource(if(mobile)R.string.mobile_quality else R.string.wifi_quality),{sheet=null})
             val values=listOf(360,480,720,1080,Int.MAX_VALUE)
-            ChoiceGrid(values.map{if(it==Int.MAX_VALUE)stringResource(R.string.max)else "${it}p"},values.indexOf(settings.defaultMaxQuality)){i->model.change{it.copy(defaultMaxQuality=values[i])};sheet=null}
+            ChoiceGrid(values.map{qualityLabel(it)},values.indexOf(if(mobile)settings.mobileMaxQuality else settings.defaultMaxQuality)){i->model.change{if(mobile)it.copy(mobileMaxQuality=values[i]) else it.copy(defaultMaxQuality=values[i])};sheet=null}
         }
         "channels"->if(channels.isEmpty())Text(stringResource(R.string.empty_channels),color=c.mid)else channels.forEach{pref->SettingsEntry(Icons.Rounded.Bookmark,all.firstOrNull{it.channelId==pref.channelId}?.channelName ?: pref.channelId.substringAfterLast('/'),subtitle=Locale.forLanguageTag(pref.languageTag).displayName,trailing={SingularityIcon(Icons.Rounded.Delete,stringResource(R.string.delete),{model.forget(pref.channelId)})})}
     }}}
@@ -249,8 +278,12 @@ import java.util.Locale
         Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)) {
             Text(title,color=c.text,style=SingularityTheme.type.strong)
             if(subtitle.isNotBlank())Text(subtitle,color=c.mid,style=SingularityTheme.type.label)
-            if(value.isNotBlank())Text(value,color=c.accent,style=SingularityTheme.type.label)
         }
+        if(value.isNotBlank())Text(value,color=c.mid,style=SingularityTheme.type.label)
         if(trailing!=null)trailing()else if(onClick!=null)Icon(Icons.Rounded.ChevronRight,null,tint=c.low,modifier=Modifier.size(20.dp))
     }
 }
+
+private val segmentLabels=listOf(R.string.seg_none,R.string.seg_mark,R.string.seg_skip,R.string.seg_cut)
+private fun segmentMode(s:con.themralex.astrayt.data.prefs.Settings)=if(s.sponsorBlockEnabled)3 else if(!s.sponsorRecognitionEnabled)0 else if(s.sponsorSkipEnabled)2 else 1
+@Composable private fun qualityLabel(q:Int)=if(q==Int.MAX_VALUE)stringResource(R.string.max) else "${q}p"
