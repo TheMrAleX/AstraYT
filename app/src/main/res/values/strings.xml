@@ -250,7 +250,7 @@
     <string name="settings_appearance_body">Un aspecto cómodo, de día o de noche.</string>
     <string name="settings_amoled_body">Fondos completamente negros.</string>
     <string name="settings_motion_body">Movimiento suave en toda la app.</string>
-    <string name="settings_audio">Audio y doblaje</string>
+    <string name="settings_audio">Audio y reproducción</string>
     <string name="settings_audio_body">Escucha tus vídeos en el idioma que prefieras.</string>
     <string name="settings_ask_body">Muestra las alternativas de audio antes de descargar.</string>
     <string name="settings_dub_body">Usa tu idioma preferido cuando esté disponible.</string>
@@ -321,4 +321,6 @@
     <string name="collection_completed">%1$d de %2$d completados</string>
     <plurals name="collection_videos"><item quantity="one">%d vídeo</item><item quantity="other">%d vídeos</item></plurals>
     <plurals name="collection_selection"><item quantity="one">%1$d de %2$d seleccionado</item><item quantity="other">%1$d de %2$d seleccionados</item></plurals>
+    <string name="setting_autoplay">Siguiente vídeo automático</string>
+    <string name="setting_autoplay_body">Reproduce el siguiente al terminar</string>
 </resources>

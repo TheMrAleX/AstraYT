@@ -87,7 +87,7 @@ import kotlin.random.Random
     Box(modifier.fillMaxWidth().height(height).clip(CircleShape).background(c.hairline).semantics{progressBarRangeInfo=ProgressBarRangeInfo(target,0f..1f)}) { Box(Modifier.fillMaxWidth(value.coerceIn(0f,1f)).fillMaxHeight().background(c.linear)) }
 }
 @Composable fun SingularityButton(text: String,onClick: ()->Unit,modifier: Modifier=Modifier,variant: String="primary",enabled: Boolean=true,loading: Boolean=false) {
-    val c=SingularityTheme.colors;val shape=RoundedCornerShape(14.dp)
+    val c=SingularityTheme.colors;val shape=CircleShape
     val interactions=remember{MutableInteractionSource()};val pressed by interactions.collectIsPressedAsState()
     val scale by animateFloatAsState(if(pressed).98f else 1f,label="press")
     val foreground=if(variant=="primary")c.void else if(variant=="tertiary")c.accent else c.text
@@ -103,16 +103,16 @@ import kotlin.random.Random
 }
 
 @Composable fun SingularityIcon(icon: ImageVector,description: String,onClick: ()->Unit,modifier: Modifier=Modifier,enabled:Boolean=true) {
-    Box(modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).clickable(enabled=enabled,role=Role.Button,onClick=onClick),contentAlignment=Alignment.Center){Icon(icon,description,tint=if(enabled)SingularityTheme.colors.text else SingularityTheme.colors.low,modifier=Modifier.size(22.dp))}
+    Box(modifier.size(48.dp).clip(CircleShape).clickable(enabled=enabled,role=Role.Button,onClick=onClick),contentAlignment=Alignment.Center){Icon(icon,description,tint=if(enabled)SingularityTheme.colors.text else SingularityTheme.colors.low,modifier=Modifier.size(22.dp))}
 }
 
 @Composable fun GlassCard(modifier: Modifier=Modifier,content: @Composable ColumnScope.()->Unit) {
-    val c=SingularityTheme.colors;val shape=RoundedCornerShape(20.dp)
+    val c=SingularityTheme.colors;val shape=RoundedCornerShape(18.dp)
     Column(modifier.fillMaxWidth().clip(shape).background(c.surface).border(1.dp,c.border,shape).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp),content=content)
 }
 
 @Composable fun LinkField(value: String,onValueChange: (String)->Unit,hint: String,onGo: ()->Unit,modifier: Modifier=Modifier,error: String?=null,loading: Boolean=false) {
-    val c=SingularityTheme.colors;var focused by remember{mutableStateOf(false)};val shape=RoundedCornerShape(14.dp)
+    val c=SingularityTheme.colors;var focused by remember{mutableStateOf(false)};val shape=CircleShape
     Column(modifier) {
         Row(Modifier.fillMaxWidth().heightIn(min=58.dp).clip(shape).background(c.abyss).border(1.dp,if(error!=null)c.error else if(focused)c.accent else c.strong,shape).padding(start=16.dp,end=4.dp),verticalAlignment=Alignment.CenterVertically) {
             Icon(Icons.Rounded.Link,null,tint=c.mid,modifier=Modifier.size(20.dp))

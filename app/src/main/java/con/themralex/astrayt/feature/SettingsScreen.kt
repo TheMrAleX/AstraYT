@@ -88,7 +88,7 @@ import java.util.Locale
                 }
             }
         item(key="identity",contentType="identity"){
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.surface).border(1.dp,c.border,RoundedCornerShape(16.dp)).padding(horizontal=16.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.surface).border(1.dp,c.border,RoundedCornerShape(18.dp)).padding(horizontal=16.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                 Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
                     Text("AstraYT",color=c.text,style=SingularityTheme.type.small,modifier=Modifier.weight(1f))
                     Text(BuildConfig.VERSION_NAME,color=c.mid,style=SingularityTheme.type.label)
@@ -132,6 +132,8 @@ import java.util.Locale
                 SettingDivider()
                 SettingToggle(stringResource(R.string.ask_alternatives),stringResource(R.string.settings_ask_body),settings.askWhenAlternatives){v->model.change{it.copy(askWhenAlternatives=v)}}
                 SettingDivider()
+                SettingToggle(stringResource(R.string.setting_autoplay),stringResource(R.string.setting_autoplay_body),settings.autoplayNext){v->model.change{it.copy(autoplayNext=v)}}
+                SettingDivider()
                 SettingToggle(stringResource(R.string.auto_dub),stringResource(R.string.settings_dub_body),settings.autoPickDubbed){v->model.change{it.copy(autoPickDubbed=v)}}
                 settings.rememberedAudioLanguage?.let{language->SettingDivider();SettingsEntry(Icons.Rounded.Bookmark,stringResource(R.string.remembered_audio),subtitle=Locale.forLanguageTag(language).displayName,trailing={SingularityIcon(Icons.Rounded.Close,stringResource(R.string.forget_audio),{model.change{it.copy(rememberedAudioLanguage=null)}})})}
                 SettingDivider()
@@ -153,8 +155,6 @@ import java.util.Locale
                 SettingNumber(stringResource(R.string.connections),stringResource(R.string.settings_connections_body),settings.connectionsPerStream,1..6){v->model.change{it.copy(connectionsPerStream=v)}}
                 SettingDivider()
                 SettingToggle(stringResource(R.string.wifi_only),stringResource(R.string.settings_wifi_body),settings.wifiOnly){v->model.change{it.copy(wifiOnly=v)}}
-                SettingDivider()
-                SettingsEntry(Icons.Rounded.Folder,stringResource(R.string.folder),subtitle="Movies/AstraYT · Music/AstraYT")
                 SettingDivider()
                 SettingsEntry(Icons.Rounded.BatteryChargingFull,stringResource(R.string.battery),onClick={runCatching{context.startActivity(Intent(SystemSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))}})
             }
@@ -185,6 +185,8 @@ import java.util.Locale
             SettingsGroup {
                 Column(Modifier.padding(vertical=16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){Text(stringResource(R.string.library),color=c.mid,style=SingularityTheme.type.label);Text(Formatters.bytes(storedBytes),color=c.text,style=SingularityTheme.type.headline)}
                 SettingsEntry(Icons.Rounded.CleaningServices,stringResource(R.string.clear_cache),subtitle=stringResource(R.string.settings_cache_body),onClick={model.clearCache(context)})
+                SettingDivider()
+                SettingsEntry(Icons.Rounded.Folder,stringResource(R.string.folder),subtitle="Movies/AstraYT · Music/AstraYT")
             }
         }
         if(destination=="about")item(key="about",contentType="settings-group"){
@@ -206,7 +208,7 @@ import java.util.Locale
         "subtitle-language"-> {SettingsEntry(Icons.Rounded.ClosedCaptionOff,stringResource(R.string.subtitles_off),onClick={model.change{it.copy(subtitleLanguage=null)};sheet=null});LanguagePicker(settings.subtitleLanguage ?: settings.preferredAudioLanguage){language->model.change{it.copy(subtitleLanguage=language)};sheet=null}}
         "quality"->{
             SheetHeading(stringResource(R.string.max_quality),{sheet=null})
-            val values=listOf(720,1080,Int.MAX_VALUE)
+            val values=listOf(360,480,720,1080,Int.MAX_VALUE)
             ChoiceGrid(values.map{if(it==Int.MAX_VALUE)stringResource(R.string.max)else "${it}p"},values.indexOf(settings.defaultMaxQuality)){i->model.change{it.copy(defaultMaxQuality=values[i])};sheet=null}
         }
         "channels"->if(channels.isEmpty())Text(stringResource(R.string.empty_channels),color=c.mid)else channels.forEach{pref->SettingsEntry(Icons.Rounded.Bookmark,all.firstOrNull{it.channelId==pref.channelId}?.channelName ?: pref.channelId.substringAfterLast('/'),subtitle=Locale.forLanguageTag(pref.languageTag).displayName,trailing={SingularityIcon(Icons.Rounded.Delete,stringResource(R.string.delete),{model.forget(pref.channelId)})})}
@@ -216,7 +218,7 @@ import java.util.Locale
     val c=SingularityTheme.colors
     Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
         if(title.isNotBlank())Text(title.uppercase(),color=c.mid,style=SingularityTheme.type.eyebrow,modifier=Modifier.padding(start=4.dp,bottom=4.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.surface).border(1.dp,c.border,RoundedCornerShape(16.dp)).padding(horizontal=16.dp,vertical=4.dp),verticalArrangement=Arrangement.spacedBy(0.dp),content=content)
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.surface).border(1.dp,c.border,RoundedCornerShape(18.dp)).padding(horizontal=16.dp,vertical=4.dp),verticalArrangement=Arrangement.spacedBy(0.dp),content=content)
     }
 }
 @Composable private fun SettingDivider(){Box(Modifier.fillMaxWidth().height(1.dp).background(SingularityTheme.colors.hairline.copy(alpha=.5f)))}

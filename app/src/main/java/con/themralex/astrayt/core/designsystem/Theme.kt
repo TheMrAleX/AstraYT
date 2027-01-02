@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.*
 import con.themralex.astrayt.R
 
 @Immutable
-data class SingularityColors(val void: Color = Color(0xFF08090B), val abyss: Color = Color(0xFF0B0D10), val surface: Color = Color(0xFF111317), val high: Color = Color(0xFF171A1F), val top: Color = Color(0xFF22262D), val hairline: Color = Color(0x1FFFFFFF), val strong: Color = Color(0x33FFFFFF), val text: Color = Color(0xFFF3F2EE), val mid: Color = Color(0xFFB8BBC2), val low: Color = Color(0xFF8B919B), val corona: Color = Color(0xFFF3CEAA), val ember: Color = Color(0xFFEBA66C), val plasma: Color = Color(0xFFD48FA7), val photon: Color = Color(0xFFA394C7), val blueshift: Color = Color(0xFF8BAADC), val info: Color = Color(0xFF5CC8FF), val success: Color = Color(0xFF46E3A0), val warning: Color = Color(0xFFF3CEAA), val error: Color = Color(0xFFFF4D72), val accent: Color = Color(0xFFEBA66C)) {
+data class SingularityColors(val void: Color = Color(0xFF09080D), val abyss: Color = Color(0xFF100E16), val surface: Color = Color(0xFF15131C), val high: Color = Color(0xFF1D1A25), val top: Color = Color(0xFF2A2634), val hairline: Color = Color(0x1FFFFFFF), val strong: Color = Color(0x33FFFFFF), val text: Color = Color(0xFFF5F2EE), val mid: Color = Color(0xFFB6B1C0), val low: Color = Color(0xFF928C9C), val corona: Color = Color(0xFFFFD08A), val ember: Color = Color(0xFFFF9F52), val plasma: Color = Color(0xFFD48FA7), val photon: Color = Color(0xFFA394C7), val blueshift: Color = Color(0xFF8BAADC), val info: Color = Color(0xFF5CC8FF), val success: Color = Color(0xFF46E3A0), val warning: Color = Color(0xFFFFD08A), val error: Color = Color(0xFFFF4D72), val accent: Color = Color(0xFFFF9F52)) {
     val linear: Brush get() = Brush.horizontalGradient(listOf(accent, corona))
     val sweep: Brush get() = Brush.sweepGradient(listOf(accent.copy(alpha=.15f), accent, corona, accent.copy(alpha=.15f)))
     val border: Brush get() = Brush.verticalGradient(listOf(Color(0x19FFFFFF), Color(0x0DFFFFFF)))
@@ -39,7 +39,7 @@ object SingularityTheme {
     val motion: SingularityMotion @Composable get()=LocalMotion.current
 }
 @Composable fun AstraTheme(pureBlack: Boolean=false, preset: String="EMBER", animations: Boolean=true, ambientAnimations:Boolean=animations, progressAnimations:Boolean=true, content: @Composable ()->Unit) {
-    val c=SingularityColors(void=if(pureBlack) Color.Black else Color(0xFF08090B), accent=when(preset){"PLASMA"->Color(0xFFD48FA7);"BLUESHIFT"->Color(0xFF8BAADC);else->Color(0xFFEBA66C)})
+    val c=SingularityColors(void=if(pureBlack) Color.Black else Color(0xFF09080D), accent=when(preset){"PLASMA"->Color(0xFFD48FA7);"BLUESHIFT"->Color(0xFF8BAADC);else->Color(0xFFFF9F52)})
     CompositionLocalProvider(LocalColors provides c,LocalType provides SingularityType(),LocalMotion provides SingularityMotion(animations,ambientEnabled=ambientAnimations,progressEnabled=progressAnimations)) {
         val t=SingularityType()
         MaterialTheme(typography=Typography(bodyLarge=t.body,bodyMedium=t.body,bodySmall=t.caption,titleLarge=t.title,titleMedium=t.small,labelLarge=t.label),colorScheme=darkColorScheme(primary=c.accent, onPrimary=c.void, background=c.void,onBackground=c.text,surface=c.surface,onSurface=c.text,error=c.error), content=content)

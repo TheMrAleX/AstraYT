@@ -250,7 +250,7 @@
     <string name="settings_appearance_body">A comfortable look, day or night.</string>
     <string name="settings_amoled_body">Completely black backgrounds.</string>
     <string name="settings_motion_body">Smooth motion throughout the app.</string>
-    <string name="settings_audio">Audio and dubbing</string>
+    <string name="settings_audio">Audio and playback</string>
     <string name="settings_audio_body">Listen to your videos in your preferred language.</string>
     <string name="settings_ask_body">Show audio alternatives before downloading.</string>
     <string name="settings_dub_body">Use your preferred language when available.</string>
@@ -321,4 +321,6 @@
     <string name="collection_completed">%1$d of %2$d completed</string>
     <plurals name="collection_videos"><item quantity="one">%d video</item><item quantity="other">%d videos</item></plurals>
     <plurals name="collection_selection"><item quantity="one">%1$d of %2$d selected</item><item quantity="other">%1$d of %2$d selected</item></plurals>
+    <string name="setting_autoplay">Autoplay next video</string>
+    <string name="setting_autoplay_body">Play the next one when this ends</string>
 </resources>

@@ -183,6 +183,11 @@ fun libraryMeta(context:Context,video:VideoEntity):String=buildList {
         }
         if(allRows.isEmpty())EmptyState(stringResource(R.string.empty_queue),stringResource(R.string.empty_queue_body))
         LazyColumn(verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)) {
+            allRows.firstOrNull{it.state=="DOWNLOADING"}?.let{active->item(key="black-hole",contentType="hero"){
+                val p=progress[active.id]
+                val fraction=p?.fraction ?: if(active.bytesTotal>0)active.bytesDone.toFloat()/active.bytesTotal else 0f
+                QueueHero(active.title,fraction,p?.let{"${Formatters.bytes(it.speed)}/s"}.orEmpty())
+            }}
             items(playlists.filter{list->allRows.any{it.playlistId==list.id}},key={"collection-${it.id}"},contentType={"collection"}){list->
                 QueueCollection(list,allRows.filter{it.playlistId==list.id},progress,model,onPlayDownload)
             }
