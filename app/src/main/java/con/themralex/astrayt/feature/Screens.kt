@@ -171,7 +171,7 @@ fun libraryMeta(context:Context,video:VideoEntity):String=buildList {
         Row(Modifier.fillMaxWidth().padding(top=20.dp,bottom=4.dp),verticalAlignment=Alignment.CenterVertically){
             Column(Modifier.weight(1f)){
                 Text(stringResource(R.string.queue),color=c.text,style=SingularityTheme.type.headline)
-                Text(if(allRows.isEmpty())stringResource(R.string.queue_subtitle) else if(offline)stringResource(R.string.waiting_network) else "${running.size} ${stringResource(R.string.downloading)} · $waiting ${stringResource(R.string.queued)}",color=c.mid,style=SingularityTheme.type.caption)
+                Text(if(allRows.isEmpty())stringResource(R.string.queue_subtitle) else if(offline)stringResource(R.string.waiting_network) else "${running.size} ${stringResource(R.string.downloading)} · "+if(waiting>0)"$waiting ${stringResource(R.string.queued)}" else "${Formatters.bytes(progress.filterKeys{id->running.any{it.id==id}}.values.sumOf{it.speed})}/s",color=c.mid,style=SingularityTheme.type.caption)
             }
             if(running.isNotEmpty()||waiting>0)SingularityIcon(Icons.Rounded.Pause,stringResource(R.string.pause_all),{model.pauseAll()})
             if(allRows.any{it.state=="PAUSED"||it.state=="FAILED"})SingularityIcon(Icons.Rounded.PlayArrow,stringResource(R.string.resume_all),{model.resumeAll()})
@@ -179,28 +179,36 @@ fun libraryMeta(context:Context,video:VideoEntity):String=buildList {
         }
         if(allRows.isEmpty())EmptyState(stringResource(R.string.empty_queue),stringResource(R.string.empty_queue_body))
         var heroId by rememberSaveable{mutableStateOf<Long?>(null)}
-        val order=listOf("DOWNLOADING","MUXING","SUBTITLES","FETCHING","WAITING_NETWORK","PAUSED","QUEUED")
-        val hero=allRows.firstOrNull{it.id==heroId && it.state in order && it.state!="QUEUED"} ?: order.firstNotNullOfOrNull{st->allRows.firstOrNull{it.state==st}}
+        var pinned by rememberSaveable{mutableStateOf<Long?>(null)}
+        val live=setOf("DOWNLOADING","MUXING","SUBTITLES","FETCHING")
+        val orbit=allRows.filter{it.state in live||it.state=="WAITING_NETWORK"||it.state=="PAUSED"}.sortedBy{it.id}
+        val previous=orbit.firstOrNull{it.id==heroId}
+        // A tapped satellite stays in focus; otherwise something that is actually moving wins.
+        val hero=orbit.firstOrNull{it.id==pinned} ?: previous?.takeIf{it.state in live} ?: orbit.firstOrNull{it.state in live}
+            ?: previous ?: orbit.firstOrNull() ?: allRows.firstOrNull{it.state=="QUEUED"}
         SideEffect{heroId=hero?.id}
+        val histories=remember{mutableStateMapOf<Long,List<Long>>()}
+        LaunchedEffect(progress){progress.forEach{(id,p)->if(p.speed>0)histories[id]=(histories[id].orEmpty()+p.speed).takeLast(48)}}
+        if(orbit.size>1)Satellites(orbit,progress,hero?.id){pinned=it}
         LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(bottom=16.dp)) {
             if(offline)item(key="offline"){Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.accent.copy(alpha=.12f)).padding(16.dp)){
                 Text(stringResource(R.string.waiting_network),color=c.accent,style=SingularityTheme.type.strong)
             }}
             hero?.let{active->item(key="black-hole"){
                 val p=progress[active.id]
-                QueueHero(active,p?.done ?: active.bytesDone,p?.total?.takeIf{it>0} ?: active.bytesTotal,
+                key(active.id){QueueHero(active,p?.done ?: active.bytesDone,p?.total?.takeIf{it>0} ?: active.bytesTotal,
                     if(active.state=="DOWNLOADING") p?.speed ?: 0L else 0L,
                     if(active.state=="DOWNLOADING") p?.let{Formatters.duration(it.eta.coerceAtLeast(0)*1000)} else null,
-                    active.id in pending,
-                    onToggle={if(active.state=="PAUSED")model.resume(active.id) else model.pause(active.id)},
+                    active.id in pending,histories[active.id].orEmpty(),
+                    onToggle={pinned=null;if(active.state=="PAUSED")model.resume(active.id) else model.pause(active.id)},
                     onCancel={if(active.id in pending)model.undoCancel(active.id) else model.cancelWithUndo(active.id)},
-                    onOptions={menu=active})
+                    onOptions={menu=active})}
             }}
             items(playlists.filter{list->allRows.any{it.playlistId==list.id}},key={"collection-${it.id}"}){list->
                 QueueCollection(list,allRows.filter{it.playlistId==list.id},progress,model,onPlayDownload)
             }
             val groups=listOf("DOWNLOADING","FETCHING","MUXING","SUBTITLES","QUEUED","WAITING_NETWORK","PAUSED","FAILED","DONE","CANCELED")
-            groups.forEach{group->val entries=rows.filter{it.state==group && it.id!=hero?.id};if(entries.isNotEmpty()){
+            groups.forEach{group->val entries=rows.filter{r->r.state==group && r.id!=hero?.id && (orbit.size<2 || orbit.none{it.id==r.id})};if(entries.isNotEmpty()){
                 item(key="section-$group"){if(group=="DONE")SettingsRow(Icons.Rounded.DoneAll,stringResource(R.string.done),value=entries.size.toString(),onClick={completedExpanded=!completedExpanded}) else SectionHeader(stringResource(if(group=="FAILED")R.string.queue_problems else stateResource(group)))}
                 if(group!="DONE"||completedExpanded)items(entries,key={it.id}){row->
                     val p=progress[row.id]

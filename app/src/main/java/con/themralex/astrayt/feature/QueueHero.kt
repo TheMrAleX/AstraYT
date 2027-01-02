@@ -11,9 +11,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.imageResource
@@ -32,7 +32,7 @@ import kotlin.math.*
 
 /** The active download. Matter orbits as fast as the network; on pause, time freezes and the disk cools. */
 @Composable fun QueueHero(
-    row: DownloadEntity, done: Long, total: Long, speed: Long, eta: String?, cancelling: Boolean,
+    row: DownloadEntity, done: Long, total: Long, speed: Long, eta: String?, cancelling: Boolean, history: List<Long>,
     onToggle: () -> Unit, onCancel: () -> Unit, onOptions: () -> Unit,
 ) {
     val c = SingularityTheme.colors
@@ -60,12 +60,22 @@ import kotlin.math.*
             val top = (size.height - h) / 2
             val r = w * 132f / 1050f
             val filter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(.08f + .92f * warmth) })
-            val edge = center.x - r * 3.7f + r * 7.4f * fraction
-            fun layer(image: ImageBitmap, from: Float, to: Float) = clipRect(left = from, right = to) {
+            // Soft light front: dim and lit renders crossfade across a wide gradient.
+            val soft = r * 1.5f
+            val edge = center.x - r * 3.7f - soft + (r * 7.4f + soft * 2) * fraction
+            val bounds = Rect(0f, top, w, top + h)
+            fun layer(image: ImageBitmap, lit: Boolean) {
+                drawContext.canvas.saveLayer(bounds, Paint().apply { if (lit) blendMode = BlendMode.Plus })
                 drawImage(image, dstOffset = IntOffset(0, top.toInt()), dstSize = IntSize(w.toInt(), h.toInt()), colorFilter = filter)
+                val mask = if (lit) listOf(Color.Black, Color.Transparent) else listOf(Color.Transparent, Color.Black)
+                drawRect(Brush.horizontalGradient(mask, startX = edge - soft, endX = edge + soft),
+                    topLeft = bounds.topLeft, size = bounds.size, blendMode = BlendMode.DstIn)
+                drawContext.canvas.restore()
             }
-            layer(full, 0f, edge)
-            layer(dim, edge, w)
+            drawContext.canvas.saveLayer(bounds, Paint())
+            layer(dim, false)
+            layer(full, true)
+            drawContext.canvas.restore()
             rotate(-7f, center) {
                 for (i in 0 until 70) {
                     val orbit = 1.35f + (i * 37 % 70) / 70f * 2.3f
@@ -73,15 +83,11 @@ import kotlin.math.*
                     fun at(a: Float) = Offset(center.x + cos(a) * r * orbit, center.y + sin(a) * r * orbit * .2f)
                     val head = at(angle)
                     if (sin(angle) < 0 && abs(head.x - center.x) < r * 1.15f) continue
-                    val hot = head.x <= edge
+                    val glow = ((edge + soft - head.x) / (soft * 2)).coerceIn(0f, 1f)
                     val color = lerp(Color(0xFF9AA6C8), if (i % 5 == 0) Color.White else c.corona, warmth)
-                    drawLine(color.copy(alpha = if (hot) .85f else .22f), at(angle - .1f), head,
+                    drawLine(color.copy(alpha = .22f + .63f * glow), at(angle - .1f), head,
                         strokeWidth = (if (i % 7 == 0) 2.2f else 1.2f).dp.toPx(), cap = StrokeCap.Round)
                 }
-            }
-            if (moving && fraction > 0f && fraction < 1f) {
-                val spot = Offset(edge, center.y + r * .55f)
-                drawCircle(Brush.radialGradient(listOf(c.corona.copy(alpha = .75f), Color.Transparent), spot, r * .5f), r * .5f, spot)
             }
         }
 
@@ -98,12 +104,12 @@ import kotlin.math.*
         }
         Text(status, color = c.mid, style = SingularityTheme.type.label)
         Spacer(Modifier.height(14.dp))
-        DetailCard(row, done, total, speed, cancelling, paused, onToggle, onCancel, onOptions)
+        DetailCard(row, done, total, history, cancelling, paused, onToggle, onCancel, onOptions)
     }
 }
 
 @Composable private fun DetailCard(
-    row: DownloadEntity, done: Long, total: Long, speed: Long, cancelling: Boolean, paused: Boolean,
+    row: DownloadEntity, done: Long, total: Long, history: List<Long>, cancelling: Boolean, paused: Boolean,
     onToggle: () -> Unit, onCancel: () -> Unit, onOptions: () -> Unit,
 ) {
     val c = SingularityTheme.colors
@@ -114,10 +120,6 @@ import kotlin.math.*
         if (it.audioOnly) stringResource(R.string.audio) else if (it.height == Int.MAX_VALUE) stringResource(R.string.max) else "${it.height}p"
     }
     val language = options?.audioLanguage?.let { java.util.Locale.forLanguageTag(it).displayName }?.takeIf { it.isNotBlank() }
-    val history = remember(row.id) { mutableStateListOf<Long>() }
-    LaunchedEffect(row.id, done) {
-        if (speed > 0) { history.add(speed); if (history.size > 48) history.removeAt(0) }
-    }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.surface).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.clickable(onClick = onOptions), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             AsyncImage(row.thumbnailPath, null, Modifier.width(128.dp).aspectRatio(16f / 9).clip(RoundedCornerShape(12.dp)).background(c.high), contentScale = ContentScale.Crop)
