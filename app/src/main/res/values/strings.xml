@@ -349,4 +349,5 @@
     <string name="free_space">%1$s libres en el teléfono</string>
     <string name="video_audio">Vídeos %1$s, audio %2$s</string>
     <string name="clear_history">Borrar historial de búsqueda</string>
+    <string name="settings_files">%d archivos</string>
 </resources>
